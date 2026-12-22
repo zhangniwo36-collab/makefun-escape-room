@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Locked Study — a 5-minute escape room</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:#14100c;color:#f5e9d3}
+main{max-width:860px;margin:auto;padding:18px}h1{margin:6px 0}.sub{opacity:.8}
+#room{position:relative;height:480px;border-radius:16px;overflow:hidden;background:linear-gradient(#3b2a1a 0 62%,#241708 62%);border:2px solid #6b4f2a}
+.hot{position:absolute;cursor:pointer;border:0;background:transparent;font-size:54px;transition:transform .15s;filter:drop-shadow(0 4px 4px #0008)}
+.hot:hover{transform:scale(1.12)}.hot:focus-visible{outline:3px solid #facc15}
+#painting{left:6%;top:8%}#clock{right:8%;top:6%}#bookshelf{left:4%;top:34%}#desk{left:38%;top:46%;font-size:74px}
+#rug{left:34%;bottom:4%;font-size:64px}#plant{right:6%;bottom:16%}#door{right:30%;top:14%;font-size:96px}
+#safe{left:8%;bottom:12%}#lamp{left:62%;top:36%}
+#msg{background:#241a10;border:1px solid #6b4f2a;border-radius:12px;padding:14px;min-height:64px;margin-top:12px;font-size:17px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+button{background:#92400e;color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:700}
+button:hover{background:#b45309}#inv{font-size:22px}#timer{font-weight:800;color:#facc15}
+#pad{display:none;background:#1c1410;border:1px solid #6b4f2a;border-radius:12px;padding:14px;margin-top:12px}
+#pad button{width:52px;height:44px;margin:3px;font-size:18px}#code{font-size:26px;letter-spacing:8px;min-height:34px}
+#win{display:none;text-align:center;padding:30px;background:#14532d;border-radius:16px;margin-top:14px}
+</style></head><body><main>
+<h1>🔐 The Locked Study</h1><p class="sub">You woke up locked in a stranger's study. Click everything. Escape before the timer runs out — three locks stand between you and the door.</p>
+<div class="bar"><span>⏱ <span id="timer">05:00</span></span><span>🎒 Inventory: <span id="inv">—</span></span>
+<button id="hint">💡 Hint</button><button id="restart">↺ Restart</button></div>
+<div id="room">
+<button class="hot" id="painting" title="Painting">🖼️</button>
+<button class="hot" id="clock" title="Clock">🕰️</button>
+<button class="hot" id="bookshelf" title="Bookshelf">📚</button>
+<button class="hot" id="desk" title="Desk">🗄️</button>
+<button class="hot" id="rug" title="Rug">🧶</button>
+<button class="hot" id="plant" title="Plant">🪴</button>
+<button class="hot" id="door" title="Door">🚪</button>
+<button class="hot" id="safe" title="Safe">🔒</button>
+<button class="hot" id="lamp" title="Lamp">💡</button>
+</div>
+<div id="msg">The door is locked with a keypad. Somewhere in this room is the code…</div>
+<div id="pad"><b>Door keypad</b><div id="code"></div>
+<div id="keys"></div><button id="clear">Clear</button></div>
+<div id="win"><h2>🎉 You escaped!</h2><p id="winmsg"></p><button onclick="location.reload()">Play again</button></div>
+<script>
+"use strict";const $=id=>document.getElementById(id);
+let inv=new Set(),flags={},left=300,timer=null,code="",hints=0,over=false;
+// Code is derived from clues found in-room: clock hour + books + painting year digit
+const CODE="7319";
+function say(m){$("msg").textContent=m}
+function give(item,label){inv.add(item);$("inv").textContent=[...inv].map(i=>({key:"🗝️ brass key",note:"📝 note",battery:"🔋 battery",uv:"🔦 UV torch"}[i])).join("  ");say(label)}
+function startTimer(){timer=setInterval(()=>{if(over)return;left--;$("timer").textContent=String(left/60|0).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+ if(left<=0){over=true;say("⏰ Time's up — the study keeps its secret. Hit Restart and try a faster route.");clearInterval(timer)}},1000)}
+$("rug").onclick=()=>{if(flags.key)return say("Just floorboards now.");flags.key=1;give("key","Under the rug: a 🗝️ brass key! Something small and lockable must be nearby…")};
+$("desk").onclick=()=>{if(!inv.has("key"))return say("The desk drawer is locked. It needs a small brass key.");
+ if(flags.note)return say("Empty drawer, faint smell of cigars.");flags.note=1;
+ give("note","The key turns! Inside: a 📝 note — “The code is what the room remembers: the hour it stopped, the books that watch, the year it was painted.”")};
+$("clock").onclick=()=>say("The grandfather clock stopped at 7 o'clock sharp. Its hands haven't moved in years. (Clue 1: 7)");
+$("bookshelf").onclick=()=>{if(!flags.batt){flags.batt=1;give("battery","Behind the third book from the left: a 🔋 battery. The shelf holds exactly 3 red books among the brown ones. (Clue 2: 3)")}
+ else say("Exactly 3 red books. Someone arranged them deliberately.")};
+$("painting").onclick=()=>{if(!inv.has("uv"))return say("A portrait of the owner, dated 19— the last digits are scratched out. Too dark to read more.");
+ say("Under UV light, glowing paint appears: “painted 1919”. The scratched digits were 19. (Clue 3: 19)")};
+$("lamp").onclick=()=>{if(!inv.has("battery"))return say("A desk lamp with no battery. It clicks, nothing happens.");
+ if(flags.uv)return say("The UV torch is already in your pocket.");flags.uv=1;
+ give("uv","Battery in — it's not a lamp, it's a 🔦 UV torch! Some surfaces may glow now… try the painting.")};
+$("plant").onclick=()=>say("A very judgmental fern. Nothing hidden in the soil — you checked. Twice.");
+$("safe").onclick=()=>say("A heavy safe. Whatever is inside, it isn't the way out — the door is.");
+$("door").onclick=()=>{$("pad").style.display="block";say("A 4-digit keypad. The note said: hour, books, year. Enter the code.")};
+for(let d=0;d<=9;d++){const b=document.createElement("button");b.textContent=d;b.onclick=()=>{if(over)return;code+=d;$("code").textContent="•".repeat(code.length);
+ if(code.length===4){if(code===CODE){over=true;clearInterval(timer);$("win").style.display="block";
+   $("winmsg").textContent=`You escaped with ${$("timer").textContent} to spare, using ${hints} hint(s). The study door swings open onto… morning.`;
+   say("✅ 7-3-1-9. Click. The lock releases.");}
+  else{say("❌ Wrong code. Re-read the clues: clock, bookshelf, painting.");code="";$("code").textContent=""}}};
+$("keys").appendChild(b)}
+$("clear").onclick=()=>{code="";$("code").textContent=""};
+$("hint").onclick=()=>{hints++;say(!flags.key?"💡 Hint: floors hide things. Check what's under your feet."
+ :!flags.note?"💡 Hint: the brass key fits something in the desk."
+ :!flags.uv?"💡 Hint: the bookshelf hides more than books; the lamp needs power."
+ :"💡 Hint: clock hour + red books + painting year = 4 digits.")};
+$("restart").onclick=()=>location.reload();
+startTimer();
+</script></body></html>
